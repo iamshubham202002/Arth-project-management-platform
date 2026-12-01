@@ -1,0 +1,98 @@
+# Centralized Policy-Based Access Control (PBAC) Configuration
+# Note: Strictly attribute- and relationship-based. No RBAC roles are used.
+
+version: "1.0"
+
+policies:
+  project:view:
+    name: "Project Visibility Policy"
+    resource_type: "project"
+    effect: "allow"
+    match: "all"
+    conditions:
+      - "is_project_member"
+    deny_status: 403
+    deny_message: "Access denied: you must be a member of this project to view it"
+
+  project:update:
+    name: "Project Update Policy"
+    resource_type: "project"
+    effect: "allow"
+    match: "all"
+    conditions:
+      - "is_project_owner"
+    deny_status: 403
+    deny_message: "Access denied: only the project owner may update project details"
+
+  project:delete:
+    name: "Project Delete Policy"
+    resource_type: "project"
+    effect: "allow"
+    match: "all"
+    conditions:
+      - "is_project_owner"
+    deny_status: 403
+    deny_message: "Access denied: only the project owner may delete this project"
+
+  project:manage_members:
+    name: "Project Membership Management Policy"
+    resource_type: "project"
+    effect: "allow"
+    match: "all"
+    conditions:
+      - "is_project_owner"
+    deny_status: 403
+    deny_message: "Access denied: only the project owner may manage project members"
+
+  task:create:
+    name: "Task Creation Policy"
+    resource_type: "project"
+    effect: "allow"
+    match: "all"
+    conditions:
+      - "is_project_member"
+    deny_status: 403
+    deny_message: "Access denied: only project members may create tasks in this project"
+
+  task:view:
+    name: "Task Visibility Policy"
+    resource_type: "task"
+    effect: "allow"
+    match: "all"
+    conditions:
+      - "is_task_project_member"
+    deny_status: 403
+    deny_message: "Access denied: you must be a member of the task's project to view it"
+
+  task:update:
+    name: "Task Update Policy"
+    resource_type: "task"
+    effect: "allow"
+    match: "any"
+    conditions:
+      - "is_task_creator"
+      - "is_task_assignee"
+    deny_status: 403
+    deny_message: "Access denied: only the task creator or assignee may update this task"
+
+  task:delete:
+    name: "Task Delete Policy"
+    resource_type: "task"
+    effect: "allow"
+    match: "all"
+    conditions:
+      - "task_status_is_todo"
+      - "is_task_project_owner"
+    deny_status: 403
+    deny_message: "Access denied: only the project owner may delete a task, and only when its status is Todo"
+
+  task:complete:
+    name: "Task Completion Policy"
+    resource_type: "task"
+    effect: "allow"
+    match: "all"
+    conditions:
+      - "task_has_assignee"
+      - "task_required_info_complete"
+    deny_status: 422
+    deny_message: "Task cannot be marked Completed until it has an assignee and all required information (title, description, priority, due date)"
