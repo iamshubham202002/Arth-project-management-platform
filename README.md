@@ -124,6 +124,23 @@ located in `backend/app/authorization/policy_engine.py`, backed by declarative r
    docker compose down
    ```
 
+### Free hobby deployment (Vercel + Render + Neon)
+
+This separates the static frontend, API, and persistent database. Free-tier limits apply, so this setup is best for demos and small hobby projects rather than production workloads.
+
+1. Create a PostgreSQL project on [Neon](https://neon.com/) and copy its connection string. Use the pooled connection string and change its prefix from `postgresql://` to `postgresql+psycopg://` for SQLAlchemy.
+2. Deploy the API on [Render](https://render.com/) as a Docker Web Service. Set the root directory to `backend`, then configure:
+   - `DATABASE_URL`: the Neon connection string
+   - `SECRET_KEY`: a long, random secret
+   - `ENVIRONMENT`: `production`
+   - `CORS_ALLOWED_ORIGINS`: the exact Vercel frontend origin, such as `https://your-app.vercel.app`
+
+   The container runs Alembic migrations when it starts and listens on Render's `PORT`.
+3. Deploy the frontend on [Vercel](https://vercel.com/) with `frontend` as the root directory and set `VITE_API_BASE_URL` to `https://<your-render-service>.onrender.com/api`. Vercel detects the Vite build and `dist` output automatically.
+4. If you did not know the Vercel URL when configuring Render, update `CORS_ALLOWED_ORIGINS` there once the site is deployed, then redeploy the API.
+
+Free Render web services spin down after inactivity and can take about a minute to wake up. Neon Free compute scales to zero after inactivity, and its free plan has storage and usage limits. Check provider limits before relying on it for important data.
+
 ---
 
 ## 7. Local Development Setup (Without Docker)
@@ -164,6 +181,7 @@ Frontend dev server runs at http://localhost:5173.
 | `JWT_ALGORITHM` | Backend | JWT signing algorithm (default `HS256`) |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Backend | Access token lifetime in minutes (default `60`) |
 | `ENVIRONMENT` | Backend | Runtime environment (`development` / `production`) |
+| `PORT` | Backend | Listening port provided by the hosting platform (defaults to `8000`) |
 | `CORS_ALLOWED_ORIGINS` | Backend | Comma-separated allowed frontend origins |
 | `LOG_LEVEL` | Backend | Logging verbosity (default `INFO`) |
 | `VITE_API_BASE_URL` | Frontend | Backend API base URL consumed by Axios (default `http://localhost:8000/api`) |
